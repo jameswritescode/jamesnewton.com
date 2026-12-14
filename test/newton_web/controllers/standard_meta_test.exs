@@ -4,7 +4,7 @@ defmodule NewtonWeb.StandardMetaTest do
   alias Newton.Blog
   alias Newton.AccountsFixtures
 
-  @publication "at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.publication/self"
+  @publication "at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.publication/3n34kzksmsqii"
 
   defp published_post do
     {:ok, post} =
@@ -30,7 +30,7 @@ defmodule NewtonWeb.StandardMetaTest do
     html = conn |> get(~p"/posts/#{post.slug}") |> html_response(200)
 
     assert html =~
-             ~s(<link rel="site.standard.document" href="at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.document/standard-meta-post">)
+             ~s(<link rel="site.standard.document" href="at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.document/#{post.standard_rkey}">)
 
     assert html =~ ~s(<link rel="site.standard.publication" href="#{@publication}">)
   end

@@ -5,8 +5,9 @@ defmodule NewtonWeb.PublicationNotifierTest do
   alias Newton.Blog.Post
   alias NewtonWeb.PublicationNotifier
 
-  @published %Post{slug: "hello", published_at: ~U[2026-07-01 12:00:00Z]}
-  @draft %Post{slug: "hello", published_at: nil}
+  @rkey "3n34l2abcdefg"
+  @published %Post{slug: "hello", standard_rkey: @rkey, published_at: ~U[2026-07-01 12:00:00Z]}
+  @draft %Post{slug: "hello", standard_rkey: @rkey, published_at: nil}
 
   test "draft-only mutations change nothing" do
     assert PublicationNotifier.changed_urls(@draft, @draft) == []
@@ -60,15 +61,14 @@ defmodule NewtonWeb.PublicationNotifierTest do
              [{:put_document, @published}]
   end
 
-  test "a slug change deletes the old record and puts the new one" do
+  test "a slug change re-puts the same record" do
     renamed = %Post{@published | slug: "renamed"}
 
-    assert PublicationNotifier.standard_ops(@published, renamed) ==
-             [{:delete_document, "hello"}, {:put_document, renamed}]
+    assert PublicationNotifier.standard_ops(@published, renamed) == [{:put_document, renamed}]
   end
 
   test "unpublishing and deleting remove the record" do
-    assert PublicationNotifier.standard_ops(@published, @draft) == [{:delete_document, "hello"}]
-    assert PublicationNotifier.standard_ops(@published, nil) == [{:delete_document, "hello"}]
+    assert PublicationNotifier.standard_ops(@published, @draft) == [{:delete_document, @rkey}]
+    assert PublicationNotifier.standard_ops(@published, nil) == [{:delete_document, @rkey}]
   end
 end

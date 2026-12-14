@@ -39,10 +39,8 @@ defmodule NewtonWeb.PublicationNotifier do
   def standard_ops(before_post, after_post) do
     case {published(before_post), published(after_post)} do
       {nil, nil} -> []
-      {nil, post} -> [{:put_document, post}]
-      {post, nil} -> [{:delete_document, post.slug}]
-      {%Post{slug: slug}, %Post{slug: slug} = post} -> [{:put_document, post}]
-      {old, post} -> [{:delete_document, old.slug}, {:put_document, post}]
+      {post, nil} -> [{:delete_document, post.standard_rkey}]
+      {_, post} -> [{:put_document, post}]
     end
   end
 

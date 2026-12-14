@@ -100,7 +100,7 @@ config :newton, Newton.Standard,
   identifier: "jamesnewton.com",
   did: "did:plc:engjedcb3kwfl4vuo5gtr6n4",
   pds_url: "https://bsky.social",
-  publication_uri: "at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.publication/self"
+  publication_uri: "at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.publication/3n34kzksmsqii"
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

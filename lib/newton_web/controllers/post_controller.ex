@@ -26,7 +26,7 @@ defmodule NewtonWeb.PostController do
         |> SEO.assign(post)
         |> assign(
           :standard_document,
-          post.published_at && Newton.Standard.document_uri(post.slug)
+          post.published_at && Newton.Standard.document_uri(post.standard_rkey)
         )
         |> render(:show, page_title: post.title, post: post, preview: false)
     end

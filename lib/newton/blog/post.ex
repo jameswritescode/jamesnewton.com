@@ -13,6 +13,7 @@ defmodule Newton.Blog.Post do
     field :published_at, :utc_datetime
     field :preview_token, :string
     field :lock_version, :integer, default: 1
+    field :standard_rkey, :string, autogenerate: {Newton.Standard.TID, :generate, []}
 
     has_many :images, Newton.Blog.PostImage
 

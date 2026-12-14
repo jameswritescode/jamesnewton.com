@@ -4,7 +4,8 @@ defmodule Mix.Tasks.Standard.PutPublication do
   @moduledoc """
   Writes the publication record to the author's PDS repo. Requires
   BSKY_APP_PASSWORD in the environment. Runs regardless of the enabled flag —
-  an explicit operator action. Idempotent: rkey "self" upserts.
+  an explicit operator action. Idempotent: it upserts at the TID record key
+  in the configured publication_uri.
   """
   use Mix.Task
 

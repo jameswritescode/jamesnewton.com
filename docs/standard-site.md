@@ -8,13 +8,23 @@ what has to be true for that to work.
 Two record types, written into the author's own PDS repo (Bluesky's
 `bsky.social`), never to a service of ours:
 
-**`site.standard.publication`** — one record, at `rkey: "self"`, describing the
-site: its URL, name, description, and whether it opts into discovery. Written
-once by an operator, not by the app.
+**`site.standard.publication`** — one record describing the site: its URL,
+name, description, and whether it opts into discovery. Its record key is the TID
+at the end of the configured `publication_uri`. Written once by an operator, not
+by the app.
 
-**`site.standard.document`** — one record per published post, at `rkey: <slug>`,
-carrying the post's title, path, published date, and excerpt. Each points back
-at the publication record through its `site` field.
+**`site.standard.document`** — one record per published post, at the post's
+`standard_rkey`, carrying the post's title, path, published date, and excerpt.
+Each points back at the publication record through its `site` field.
+
+### Record keys must be TIDs
+
+Both lexicons declare `"key": "tid"`, and the PDS validates writes against the
+lexicons published by `standard.site` — any other key (a slug, `"self"`) is
+rejected with `400 InvalidRequest: Invalid record key`. Each post therefore
+carries a `standard_rkey` TID (`Newton.Standard.TID`), assigned on insert and
+never changed, so a slug rename upserts the same record. Never derive a key from
+the slug.
 
 Both are **metadata only**. No post body ever leaves the machine; readers follow
 the canonical URL back to the site. That is why a document record is a handful
@@ -51,7 +61,7 @@ config :newton, Newton.Standard,
   identifier: "jamesnewton.com",
   did: "did:plc:engjedcb3kwfl4vuo5gtr6n4",
   pds_url: "https://bsky.social",
-  publication_uri: "at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.publication/self"
+  publication_uri: "at://did:plc:engjedcb3kwfl4vuo5gtr6n4/site.standard.publication/3n34kzksmsqii"
 ```
 
 **`config/runtime.exs`** reads the credential from the environment:
@@ -104,7 +114,7 @@ Creates or updates the publication record.
 
 ```bash
 BSKY_APP_PASSWORD=<app password> mix standard.put_publication
-# publication record: at://did:plc:.../site.standard.publication/self
+# publication record: at://did:plc:.../site.standard.publication/3n34kzksmsqii
 ```
 
 **Run it locally.** It talks only to `bsky.social` — no database, no endpoint,
@@ -113,8 +123,8 @@ identical wherever it runs. Running it in production would be harder for no
 benefit: the release ships `/app/bin/newton` with `eval`/`rpc`, not Mix, so the
 task is not even available there.
 
-It is **idempotent** — `rkey: "self"` upserts — so re-running overwrites the
-same record. Safe to repeat if you are unsure it took.
+It is **idempotent** — it upserts at the key in `publication_uri` — so
+re-running overwrites the same record. Safe to repeat if you are unsure it took.
 
 It raises if `BSKY_APP_PASSWORD` is unset, and raises on a failed write rather
 than exiting quietly.
@@ -143,28 +153,33 @@ swallowed — `put_document/1` returns `{:error, reason}` rather than raising.
 
 ## Post lifecycle → what gets written
 
-`PublicationNotifier.operations/2` diffs the before/after post:
+`PublicationNotifier.standard_ops/2` diffs the before/after post:
 
 | Transition | Operation |
 |---|---|
 | create draft, edit draft, delete draft | *nothing* |
 | **publish** | `put_document` |
-| **edit published, same slug** | `put_document` (upsert at the same rkey) |
-| **rename published** (slug change) | `delete_document` (old slug) then `put_document` (new) |
+| **edit published**, including a slug rename | `put_document` (upsert at the post's `standard_rkey`) |
 | **unpublish** / **delete published** | `delete_document` |
 
 Drafts never produce records, so preview-token URLs are never announced.
 
-**Known wrinkle:** a slug rename issues the delete and the put as independent
-fire-and-forget tasks. If the delete fails, the old record lingers in the PDS
-until removed by hand. Accepted as best-effort cleanup.
+**Failures are silent to the editor.** A rejected write surfaces only as a
+`standard.site put_document failed` warning (carrying the PDS's error message)
+and an `error` result on the `[:newton, :standard, :sync]` metric. A post page
+still advertises its document link even when the record never landed, so if a
+Bluesky link card lacks "View publication", check the record exists:
+
+```bash
+curl "https://bsky.social/xrpc/com.atproto.repo.getRecord?repo=<did>&collection=site.standard.document&rkey=<standard_rkey>"
+```
 
 ## Verifying
 
 ```bash
 # the pointer AppViews verify against
 curl https://jamesnewton.com/.well-known/site.standard.publication
-# → at://did:plc:.../site.standard.publication/self
+# → at://did:plc:.../site.standard.publication/3n34kzksmsqii
 
 # a post page carries the document link tag in its head
 curl -s https://jamesnewton.com/posts/<slug> | grep site.standard.document

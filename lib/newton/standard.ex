@@ -34,7 +34,7 @@ defmodule Newton.Standard do
           xrpc(config, token, "com.atproto.repo.putRecord", %{
             repo: config[:did],
             collection: "site.standard.document",
-            rkey: post.slug,
+            rkey: post.standard_rkey,
             record: record
           })
         end)
@@ -42,7 +42,7 @@ defmodule Newton.Standard do
   end
 
   @spec delete_document(String.t()) :: :ok | {:error, term()}
-  def delete_document(slug) when is_binary(slug) do
+  def delete_document(rkey) when is_binary(rkey) do
     config = config()
 
     if config[:enabled] do
@@ -50,7 +50,7 @@ defmodule Newton.Standard do
         xrpc(config, token, "com.atproto.repo.deleteRecord", %{
           repo: config[:did],
           collection: "site.standard.document",
-          rkey: slug
+          rkey: rkey
         })
       end)
     else
@@ -62,6 +62,12 @@ defmodule Newton.Standard do
   def put_publication do
     config = config()
 
+    if config[:publication_uri],
+      do: write_publication(config),
+      else: {:error, :publication_not_configured}
+  end
+
+  defp write_publication(config) do
     record = %{
       "$type" => "site.standard.publication",
       "url" => "https://jamesnewton.com",
@@ -75,23 +81,25 @@ defmodule Newton.Standard do
         xrpc(config, token, "com.atproto.repo.putRecord", %{
           repo: config[:did],
           collection: "site.standard.publication",
-          rkey: "self",
+          rkey: rkey_of(config[:publication_uri]),
           record: record
         })
       end)
 
     with :ok <- result do
-      {:ok, "at://#{config[:did]}/site.standard.publication/self"}
+      {:ok, config[:publication_uri]}
     end
   end
+
+  defp rkey_of(at_uri), do: at_uri |> String.split("/") |> List.last()
 
   @spec publication_uri() :: String.t() | nil
   def publication_uri, do: config()[:publication_uri]
 
   @spec document_uri(String.t()) :: String.t() | nil
-  def document_uri(slug) do
+  def document_uri(rkey) do
     with did when is_binary(did) <- config()[:did] do
-      "at://#{did}/site.standard.document/#{slug}"
+      "at://#{did}/site.standard.document/#{rkey}"
     end
   end
 
@@ -131,11 +139,20 @@ defmodule Newton.Standard do
            xrpc_url(config, method),
            [json: body, auth: {:bearer, token}] ++ req_options(config)
          ) do
-      {:ok, %Req.Response{status: status}} when status in 200..299 -> :ok
-      {:ok, %Req.Response{status: status}} -> {:error, {:status, status}}
-      {:error, reason} -> {:error, reason}
+      {:ok, %Req.Response{status: status}} when status in 200..299 ->
+        :ok
+
+      {:ok, %Req.Response{status: status, body: body}} ->
+        {:error, {:status, status, pds_error(body)}}
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
+
+  defp pds_error(%{"error" => error, "message" => message}), do: "#{error}: #{message}"
+  defp pds_error(%{"error" => error}), do: error
+  defp pds_error(_), do: nil
 
   defp xrpc_url(config, method), do: "#{config[:pds_url]}/xrpc/#{method}"
   defp req_options(config), do: Keyword.get(config, :req_options, [])

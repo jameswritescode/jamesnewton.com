@@ -27,6 +27,14 @@ defmodule Newton.BlogTest do
     assert %{slug: _, title: _} = errors_on(changeset)
   end
 
+  test "create_post assigns a TID record key that survives a slug change" do
+    {:ok, post} = Blog.create_post(@valid)
+    assert post.standard_rkey =~ ~r/^[234567a-j][234567a-z]{12}$/
+
+    {:ok, renamed} = Blog.update_post(post, %{slug: "renamed"})
+    assert Repo.reload!(renamed).standard_rkey == post.standard_rkey
+  end
+
   test "a post can be created without a body" do
     assert {:ok, post} = Blog.create_post(%{title: "Empty", slug: "empty", body_markdown: ""})
     assert post.body_markdown == ""

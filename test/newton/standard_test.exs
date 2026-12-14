@@ -7,10 +7,11 @@ defmodule Newton.StandardTest do
   alias Newton.Standard
 
   @did "did:plc:engjedcb3kwfl4vuo5gtr6n4"
-  @publication "at://#{@did}/site.standard.publication/self"
+  @publication "at://#{@did}/site.standard.publication/3n34kzksmsqii"
 
   @post %Post{
     slug: "hello-world",
+    standard_rkey: "3n34l2abcdefg",
     title: "Hello World",
     excerpt: "A first post.",
     published_at: ~U[2026-07-18 12:00:00Z]
@@ -47,7 +48,7 @@ defmodule Newton.StandardTest do
     %{ref: ref}
   end
 
-  test "put_document creates a session then puts a metadata-only record keyed by slug", %{
+  test "put_document creates a session then puts a metadata-only record keyed by its TID", %{
     ref: ref
   } do
     enable()
@@ -63,7 +64,7 @@ defmodule Newton.StandardTest do
     assert body == %{
              "repo" => @did,
              "collection" => "site.standard.document",
-             "rkey" => "hello-world",
+             "rkey" => "3n34l2abcdefg",
              "record" => %{
                "$type" => "site.standard.document",
                "site" => @publication,
@@ -78,21 +79,21 @@ defmodule Newton.StandardTest do
                      %{operation: :put_document, result: :ok}}
   end
 
-  test "delete_document removes the slug's record" do
+  test "delete_document removes the record at the given key" do
     enable()
     stub_pds()
 
-    assert Standard.delete_document("hello-world") == :ok
+    assert Standard.delete_document("3n34l2abcdefg") == :ok
 
     assert_received {:xrpc, "/xrpc/com.atproto.repo.deleteRecord",
                      %{
                        "repo" => @did,
                        "collection" => "site.standard.document",
-                       "rkey" => "hello-world"
+                       "rkey" => "3n34l2abcdefg"
                      }}
   end
 
-  test "put_publication writes the self record and returns its AT-URI without the enabled gate" do
+  test "put_publication writes at the configured URI's key without the enabled gate" do
     stub_pds()
 
     assert Standard.put_publication() == {:ok, @publication}
@@ -102,7 +103,7 @@ defmodule Newton.StandardTest do
     assert body == %{
              "repo" => @did,
              "collection" => "site.standard.publication",
-             "rkey" => "self",
+             "rkey" => "3n34kzksmsqii",
              "record" => %{
                "$type" => "site.standard.publication",
                "url" => "https://jamesnewton.com",
@@ -115,7 +116,7 @@ defmodule Newton.StandardTest do
 
   test "disabled is a silent no-op for document calls", %{ref: ref} do
     assert Standard.put_document(@post) == :ok
-    assert Standard.delete_document("hello-world") == :ok
+    assert Standard.delete_document("3n34l2abcdefg") == :ok
     refute_received {:xrpc, _, _}
     refute_received {[:newton, :standard, :sync, :stop], ^ref, _, _}
   end
@@ -147,6 +148,44 @@ defmodule Newton.StandardTest do
                      %{operation: :put_document, result: :error}}
   end
 
+  test "put_publication without a publication_uri refuses" do
+    enable(publication_uri: nil)
+
+    capture_log(fn ->
+      assert Standard.put_publication() == {:error, :publication_not_configured}
+    end)
+
+    refute_received {:xrpc, _, _}
+  end
+
+  test "a rejected record write carries the PDS's message into the error and log" do
+    enable()
+    test_pid = self()
+
+    Req.Test.stub(Standard, fn conn ->
+      {:ok, _body, conn} = Plug.Conn.read_body(conn)
+
+      if String.ends_with?(conn.request_path, "createSession") do
+        Req.Test.json(conn, %{"accessJwt" => "tok", "did" => @did})
+      else
+        send(test_pid, :put_attempted)
+
+        conn
+        |> Plug.Conn.put_status(400)
+        |> Req.Test.json(%{"error" => "InvalidRequest", "message" => "Invalid record key"})
+      end
+    end)
+
+    log =
+      capture_log(fn ->
+        assert {:error, {:status, 400, "InvalidRequest: Invalid record key"}} =
+                 Standard.put_document(@post)
+      end)
+
+    assert_received :put_attempted
+    assert log =~ "Invalid record key"
+  end
+
   test "a non-2xx record write propagates as an error" do
     enable()
     test_pid = self()
@@ -164,7 +203,7 @@ defmodule Newton.StandardTest do
 
     log =
       capture_log(fn ->
-        assert {:error, {:status, 502}} = Standard.put_document(@post)
+        assert {:error, {:status, 502, nil}} = Standard.put_document(@post)
       end)
 
     assert_received :session_ok
@@ -173,6 +212,8 @@ defmodule Newton.StandardTest do
 
   test "URI helpers derive from config" do
     assert Standard.publication_uri() == @publication
-    assert Standard.document_uri("some-slug") == "at://#{@did}/site.standard.document/some-slug"
+
+    assert Standard.document_uri("3n34l2abcdefg") ==
+             "at://#{@did}/site.standard.document/3n34l2abcdefg"
   end
 end

@@ -31,7 +31,8 @@ defmodule NewtonWeb.Admin.PostEditorStandardTest do
     {:ok, view, _html} = live(conn, ~p"/admin/posts/#{post.id}/edit")
     render_click(view, "publish_now", %{})
 
-    assert_receive {:xrpc, "/xrpc/com.atproto.repo.putRecord", %{"rkey" => "standard-post"}},
-                   2_000
+    rkey = post.standard_rkey
+
+    assert_receive {:xrpc, "/xrpc/com.atproto.repo.putRecord", %{"rkey" => ^rkey}}, 2_000
   end
 end

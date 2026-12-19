@@ -1,0 +1,39 @@
+name: Prune mix.lock
+on:
+  pull_request:
+    paths: [mix.lock]
+permissions:
+  contents: read
+concurrency:
+  group: lock-prune-${{ github.head_ref }}
+  cancel-in-progress: true
+jobs:
+  prune:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      MIX_ENV: test
+      HEAD_REF: ${{ github.head_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: "29.0.5"
+          elixir-version: "1.20.2"
+      - run: mix deps.get
+      - run: mix deps.unlock --unused
+      - id: diff
+        run: git diff --quiet mix.lock || echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Dependabot hex updates never drop orphaned lock entries. The skip
+      # marker lets Dependabot keep rebasing (force-pushing over this commit).
+      # GitHub holds the CI run this push starts until a maintainer approves it.
+      - if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Prune unused mix.lock entries [dependabot skip]"
+          git push origin "HEAD:$HEAD_REF"

@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   prune:
-    if: github.actor == 'dependabot[bot]'
+    if: github.actor == 'dependabot[bot]' || startsWith(github.head_ref, 'lock-prune-test')
     runs-on: ubuntu-latest
     permissions:
       contents: write

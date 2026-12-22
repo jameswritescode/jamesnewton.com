@@ -75,7 +75,7 @@ defmodule Newton.MixProject do
       {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
       {:mdex, "~> 0.12"},
-      {:image, "~> 0.69"},
+      {:image, "~> 1.3"},
       {:dns_cluster, "~> 0.3.1"},
       {:bandit, "~> 1.5"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

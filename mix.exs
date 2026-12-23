@@ -119,6 +119,8 @@ defmodule Newton.MixProject do
         "format",
         "credo --strict",
         "test",
+        "cmd --cd assets pnpm format",
+        "cmd --cd assets pnpm lint",
         "cmd --cd assets pnpm test",
         "dialyzer"
       ]

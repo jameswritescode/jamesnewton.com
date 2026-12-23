@@ -35,12 +35,21 @@ export const RippleCanvas = {
     const canvas = this.el;
     const ctx = canvas.getContext("2d");
 
-    const DOT_SPACING = 20, DOT_RADIUS = 1.5, BASE_OPACITY = 0.06;
-    const RIPPLE_PEAK_OPACITY = 0.3, CYCLE_DURATION = 8000, RIPPLE_WIDTH = 150;
-    const BLOOM_SIGMA = 140, BLOOM_DURATION = 3600, BLOOM_SPAWN_INTERVAL = 720;
-    const BLOOM_BASE_ALPHA = 0.18, BLOOM_PEAK_ALPHA = 1;
-    const FROWN_EYE_INFLUENCE = DOT_SPACING * 2.8, FROWN_MOUTH_INFLUENCE = DOT_SPACING * 1.7;
-    const FROWN_PEAK = 0.9, FROWN_PERIOD = 3500;
+    const DOT_SPACING = 20,
+      DOT_RADIUS = 1.5,
+      BASE_OPACITY = 0.06;
+    const RIPPLE_PEAK_OPACITY = 0.3,
+      CYCLE_DURATION = 8000,
+      RIPPLE_WIDTH = 150;
+    const BLOOM_SIGMA = 140,
+      BLOOM_DURATION = 3600,
+      BLOOM_SPAWN_INTERVAL = 720;
+    const BLOOM_BASE_ALPHA = 0.18,
+      BLOOM_PEAK_ALPHA = 1;
+    const FROWN_EYE_INFLUENCE = DOT_SPACING * 2.8,
+      FROWN_MOUTH_INFLUENCE = DOT_SPACING * 1.7;
+    const FROWN_PEAK = 0.9,
+      FROWN_PERIOD = 3500;
 
     // The ripple takes 8s to cross the screen; above ~60fps is wasted work on
     // high-refresh displays. The slack keeps a 60Hz display from skipping.
@@ -59,7 +68,18 @@ export const RippleCanvas = {
     const blooms = [];
     let lastBloomSpawn = -Infinity;
     let konamiMode = false;
-    const KONAMI_SEQUENCE = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+    const KONAMI_SEQUENCE = [
+      "ArrowUp",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowLeft",
+      "ArrowRight",
+      "b",
+      "a",
+    ];
     let konamiProgress = 0;
 
     // Frown mode is on whenever a [data-frown] marker is in the DOM (the 404
@@ -75,8 +95,10 @@ export const RippleCanvas = {
       theme = {
         bg: style.getPropertyValue("--bg").trim(),
         dot: style.getPropertyValue("--dot").trim(),
-        baseOpacity: parseFloat(style.getPropertyValue("--dot-base-opacity").trim()) || BASE_OPACITY,
-        ripplePeakOpacity: parseFloat(style.getPropertyValue("--ripple-peak-opacity").trim()) || RIPPLE_PEAK_OPACITY,
+        baseOpacity:
+          parseFloat(style.getPropertyValue("--dot-base-opacity").trim()) || BASE_OPACITY,
+        ripplePeakOpacity:
+          parseFloat(style.getPropertyValue("--ripple-peak-opacity").trim()) || RIPPLE_PEAK_OPACITY,
       };
     };
 
@@ -98,7 +120,9 @@ export const RippleCanvas = {
     const featureBoost = (x, y, points, influence) => {
       let nearestSq = Infinity;
       for (const p of points) {
-        const dx = x - p.x, dy = y - p.y, dSq = dx * dx + dy * dy;
+        const dx = x - p.x,
+          dy = y - p.y,
+          dSq = dx * dx + dy * dy;
         if (dSq < nearestSq) nearestSq = dSq;
       }
       if (nearestSq > influence * influence) return 0;
@@ -111,8 +135,20 @@ export const RippleCanvas = {
       const mouth = featureBoost(x, y, frown.mouth, FROWN_MOUTH_INFLUENCE);
       return amp * Math.max(eye, mouth);
     };
-    const spawnRipple = (t) => ripples.push({ originX: Math.random()*width, originY: Math.random()*height, startTime: t });
-    const spawnBloom = (t) => { blooms.push({ centerX: Math.random()*width, centerY: Math.random()*height, startTime: t }); lastBloomSpawn = t; };
+    const spawnRipple = (t) =>
+      ripples.push({
+        originX: Math.random() * width,
+        originY: Math.random() * height,
+        startTime: t,
+      });
+    const spawnBloom = (t) => {
+      blooms.push({
+        centerX: Math.random() * width,
+        centerY: Math.random() * height,
+        startTime: t,
+      });
+      lastBloomSpawn = t;
+    };
 
     const paintBackdrop = () => {
       ctx.clearRect(0, 0, width, height);
@@ -133,14 +169,17 @@ export const RippleCanvas = {
         return { x: b.centerX, y: b.centerY, intensity: s * s };
       });
       const bloomSigmaSq2 = 2 * BLOOM_SIGMA * BLOOM_SIGMA;
-      const bloomCutoffSq = (BLOOM_SIGMA * 3) * (BLOOM_SIGMA * 3);
+      const bloomCutoffSq = BLOOM_SIGMA * 3 * (BLOOM_SIGMA * 3);
       const alphaSpan = BLOOM_PEAK_ALPHA - BLOOM_BASE_ALPHA;
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
-          const x = col * DOT_SPACING, y = row * DOT_SPACING;
+          const x = col * DOT_SPACING,
+            y = row * DOT_SPACING;
           let boost = 0;
           for (const b of activeBlooms) {
-            const dx = x - b.x, dy = y - b.y, distSq = dx*dx + dy*dy;
+            const dx = x - b.x,
+              dy = y - b.y,
+              distSq = dx * dx + dy * dy;
             if (distSq > bloomCutoffSq) continue;
             boost += b.intensity * Math.exp(-distSq / bloomSigmaSq2);
           }
@@ -164,8 +203,10 @@ export const RippleCanvas = {
       }
       if (ripples.length === 0) spawnRipple(timestamp);
       const active = ripples.map((r) => ({
-        originX: r.originX, originY: r.originY,
-        rippleRadius: Math.min((timestamp - r.startTime) / CYCLE_DURATION, 1) * (maxDist + RIPPLE_WIDTH),
+        originX: r.originX,
+        originY: r.originY,
+        rippleRadius:
+          Math.min((timestamp - r.startTime) / CYCLE_DURATION, 1) * (maxDist + RIPPLE_WIDTH),
       }));
       const { baseOpacity, ripplePeakOpacity } = theme;
       const sigmaSq2 = 2 * (RIPPLE_WIDTH / 3) * (RIPPLE_WIDTH / 3);
@@ -176,17 +217,23 @@ export const RippleCanvas = {
       let changed = 0;
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
-          const x = col * DOT_SPACING, y = row * DOT_SPACING;
-          let totalEffect = 0, behindAny = false;
+          const x = col * DOT_SPACING,
+            y = row * DOT_SPACING;
+          let totalEffect = 0,
+            behindAny = false;
           for (const r of active) {
-            const dx = x - r.originX, dy = y - r.originY, dist = Math.sqrt(dx*dx + dy*dy);
+            const dx = x - r.originX,
+              dy = y - r.originY,
+              dist = Math.sqrt(dx * dx + dy * dy);
             if (dist > r.rippleRadius + halfWidth) continue;
             behindAny = true;
             const distFromRing = Math.abs(dist - r.rippleRadius);
             totalEffect += Math.exp(-(distFromRing * distFromRing) / sigmaSq2);
           }
           const combinedEffect = totalEffect > 1 ? 1 : totalEffect;
-          const opacity = behindAny ? baseOpacity + (ripplePeakOpacity - baseOpacity) * combinedEffect : baseOpacity;
+          const opacity = behindAny
+            ? baseOpacity + (ripplePeakOpacity - baseOpacity) * combinedEffect
+            : baseOpacity;
           const finalOpacity = Math.min(1, opacity + FROWN_PEAK * frownBoost(x, y, frownAmp));
           const idx = row * cols + col;
           if (Math.abs(finalOpacity - painted[idx]) < OPACITY_EPSILON) continue;
@@ -201,18 +248,34 @@ export const RippleCanvas = {
       } else {
         for (let i = 0; i < changed; i++) {
           const idx = changedDots[i];
-          ctx.clearRect((idx % cols) * DOT_SPACING - DOT_CELL, Math.floor(idx / cols) * DOT_SPACING - DOT_CELL, DOT_CELL * 2, DOT_CELL * 2);
+          ctx.clearRect(
+            (idx % cols) * DOT_SPACING - DOT_CELL,
+            Math.floor(idx / cols) * DOT_SPACING - DOT_CELL,
+            DOT_CELL * 2,
+            DOT_CELL * 2,
+          );
         }
         ctx.fillStyle = theme.bg;
         for (let i = 0; i < changed; i++) {
           const idx = changedDots[i];
-          ctx.fillRect((idx % cols) * DOT_SPACING - DOT_CELL, Math.floor(idx / cols) * DOT_SPACING - DOT_CELL, DOT_CELL * 2, DOT_CELL * 2);
+          ctx.fillRect(
+            (idx % cols) * DOT_SPACING - DOT_CELL,
+            Math.floor(idx / cols) * DOT_SPACING - DOT_CELL,
+            DOT_CELL * 2,
+            DOT_CELL * 2,
+          );
         }
       }
       for (let i = 0; i < changed; i++) {
         const idx = changedDots[i];
         ctx.beginPath();
-        ctx.arc((idx % cols) * DOT_SPACING, Math.floor(idx / cols) * DOT_SPACING, DOT_RADIUS, 0, Math.PI * 2);
+        ctx.arc(
+          (idx % cols) * DOT_SPACING,
+          Math.floor(idx / cols) * DOT_SPACING,
+          DOT_RADIUS,
+          0,
+          Math.PI * 2,
+        );
         ctx.fillStyle = `rgba(${theme.dot}, ${painted[idx]})`;
         ctx.fill();
       }
@@ -234,7 +297,10 @@ export const RippleCanvas = {
         if (konamiProgress === KONAMI_SEQUENCE.length) {
           konamiMode = !konamiMode;
           konamiProgress = 0;
-          if (konamiMode) { blooms.length = 0; lastBloomSpawn = -Infinity; }
+          if (konamiMode) {
+            blooms.length = 0;
+            lastBloomSpawn = -Infinity;
+          }
         }
       } else {
         konamiProgress = key === KONAMI_SEQUENCE[0] ? 1 : 0;
@@ -246,7 +312,8 @@ export const RippleCanvas = {
       stale = true;
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
-          const x = col * DOT_SPACING, y = row * DOT_SPACING;
+          const x = col * DOT_SPACING,
+            y = row * DOT_SPACING;
           const opacity = Math.min(1, theme.baseOpacity + FROWN_PEAK * frownBoost(x, y, 1));
           ctx.beginPath();
           ctx.arc(x, y, DOT_RADIUS, 0, Math.PI * 2);
@@ -279,7 +346,8 @@ export const RippleCanvas = {
     };
     const applyMotionPreference = () => {
       if (takenOver()) return pauseAnimation();
-      reduceMotion.matches ? stopAnimation() : startAnimation();
+      if (reduceMotion.matches) stopAnimation();
+      else startAnimation();
     };
     this._takeoverObserver = new MutationObserver(applyMotionPreference);
     this._takeoverObserver.observe(root, { attributes: true, attributeFilter: ["class"] });

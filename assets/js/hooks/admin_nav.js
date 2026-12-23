@@ -9,40 +9,40 @@
 // editor's publish drawer via click-away) re-patches the sidebar's class
 // attribute and would otherwise wipe a client-toggled open class mid-interaction.
 
-const OPEN_CLASS = "admin-nav-open"
+const OPEN_CLASS = "admin-nav-open";
 
 function setOpen(open) {
-  document.documentElement.classList.toggle(OPEN_CLASS, open)
+  document.documentElement.classList.toggle(OPEN_CLASS, open);
 }
 
 export const AdminNav = {
   mounted() {
     this.open = () => {
-      setOpen(true)
-      this.el.setAttribute("aria-expanded", "true")
-    }
+      setOpen(true);
+      this.el.setAttribute("aria-expanded", "true");
+    };
     this.close = () => {
-      setOpen(false)
-      this.el.setAttribute("aria-expanded", "false")
-    }
+      setOpen(false);
+      this.el.setAttribute("aria-expanded", "false");
+    };
 
-    this.el.addEventListener("click", this.open)
+    this.el.addEventListener("click", this.open);
 
-    this.backdrop = document.getElementById("admin-sidebar-backdrop")
-    if (this.backdrop) this.backdrop.addEventListener("click", this.close)
+    this.backdrop = document.getElementById("admin-sidebar-backdrop");
+    if (this.backdrop) this.backdrop.addEventListener("click", this.close);
 
     this.onKeydown = (e) => {
-      if (e.key === "Escape") this.close()
-    }
-    document.addEventListener("keydown", this.onKeydown)
+      if (e.key === "Escape") this.close();
+    };
+    document.addEventListener("keydown", this.onKeydown);
 
-    window.addEventListener("phx:page-loading-start", this.close)
+    window.addEventListener("phx:page-loading-start", this.close);
   },
 
   destroyed() {
-    this.el.removeEventListener("click", this.open)
-    if (this.backdrop) this.backdrop.removeEventListener("click", this.close)
-    document.removeEventListener("keydown", this.onKeydown)
-    window.removeEventListener("phx:page-loading-start", this.close)
-  }
-}
+    this.el.removeEventListener("click", this.open);
+    if (this.backdrop) this.backdrop.removeEventListener("click", this.close);
+    document.removeEventListener("keydown", this.onKeydown);
+    window.removeEventListener("phx:page-loading-start", this.close);
+  },
+};

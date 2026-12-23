@@ -7,13 +7,13 @@
 export const FlashDismiss = {
   mounted() {
     this.onClick = (e) => {
-      e.stopPropagation()
-      this.liveSocket.execJS(this.el, this.el.getAttribute("phx-click"))
-    }
-    this.el.addEventListener("click", this.onClick)
+      e.stopPropagation();
+      this.liveSocket.execJS(this.el, this.el.getAttribute("phx-click"));
+    };
+    this.el.addEventListener("click", this.onClick);
   },
 
   destroyed() {
-    this.el.removeEventListener("click", this.onClick)
-  }
-}
+    this.el.removeEventListener("click", this.onClick);
+  },
+};

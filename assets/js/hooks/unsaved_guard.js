@@ -5,33 +5,33 @@
 
 export const UnsavedGuard = {
   mounted() {
-    this.dirty = () => this.el.isConnected && this.el.dataset.unsaved === "true"
+    this.dirty = () => this.el.isConnected && this.el.dataset.unsaved === "true";
 
     this.onBeforeUnload = (e) => {
       if (this.dirty()) {
-        e.preventDefault()
-        e.returnValue = ""
+        e.preventDefault();
+        e.returnValue = "";
       }
-    }
-    window.addEventListener("beforeunload", this.onBeforeUnload)
+    };
+    window.addEventListener("beforeunload", this.onBeforeUnload);
 
     this.onClick = (e) => {
-      if (!this.dirty()) return
-      if (!e.target.closest("a[data-phx-link]")) return
+      if (!this.dirty()) return;
+      if (!e.target.closest("a[data-phx-link]")) return;
       if (!window.confirm("You have unsaved changes. Leave without saving?")) {
         // LiveView's window-level nav handler navigates without checking
         // defaultPrevented, so stopPropagation (from this capture-phase listener)
         // is what cancels the live nav; preventDefault stops the native href.
-        e.preventDefault()
-        e.stopPropagation()
+        e.preventDefault();
+        e.stopPropagation();
       }
-    }
+    };
     // Capture phase so we intercept before LiveView's bubble-phase handler.
-    document.addEventListener("click", this.onClick, true)
+    document.addEventListener("click", this.onClick, true);
   },
 
   destroyed() {
-    window.removeEventListener("beforeunload", this.onBeforeUnload)
-    document.removeEventListener("click", this.onClick, true)
-  }
-}
+    window.removeEventListener("beforeunload", this.onBeforeUnload);
+    document.removeEventListener("click", this.onClick, true);
+  },
+};

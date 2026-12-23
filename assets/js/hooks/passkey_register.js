@@ -1,4 +1,4 @@
-import {bufToB64url, b64urlToBuf} from "../webauthn"
+import { bufToB64url, b64urlToBuf } from "../webauthn";
 
 // Settings-page hook: the server pushes "passkey_create" with the
 // PublicKeyCredentialCreationOptions (challenge/user.id/excludeCredentials
@@ -11,22 +11,22 @@ export const PasskeyRegister = {
         const publicKey = {
           ...opts,
           challenge: b64urlToBuf(opts.challenge),
-          user: {...opts.user, id: b64urlToBuf(opts.user.id)},
+          user: { ...opts.user, id: b64urlToBuf(opts.user.id) },
           excludeCredentials: (opts.excludeCredentials || []).map((c) => ({
             ...c,
             id: b64urlToBuf(c.id),
           })),
-        }
-        const cred = await navigator.credentials.create({publicKey})
+        };
+        const cred = await navigator.credentials.create({ publicKey });
         this.pushEvent("passkey_registered", {
           rawId: bufToB64url(cred.rawId),
           clientDataJSON: bufToB64url(cred.response.clientDataJSON),
           attestationObject: bufToB64url(cred.response.attestationObject),
           label: this.el.dataset.label || "",
-        })
+        });
       } catch (e) {
-        this.pushEvent("passkey_error", {message: String(e)})
+        this.pushEvent("passkey_error", { message: String(e) });
       }
-    })
+    });
   },
-}
+};

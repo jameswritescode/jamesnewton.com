@@ -60,6 +60,10 @@ jobs:
           cache-dependency-path: assets/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: assets
+      - run: pnpm format:check
+        working-directory: assets
+      - run: pnpm lint
+        working-directory: assets
       - run: pnpm test
         working-directory: assets
       - run: mix dialyzer

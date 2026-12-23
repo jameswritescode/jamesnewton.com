@@ -85,7 +85,7 @@ function initLightbox() {
     const grid = currentButton.closest(".photo-grid");
     if (!grid) return;
     const buttons = Array.from(grid.querySelectorAll(".photo-button")).sort(
-      (a, b) => Number(a.dataset.index) - Number(b.dataset.index)
+      (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
     );
     const i = buttons.indexOf(currentButton);
     if (i === -1) return;

@@ -941,43 +941,43 @@ a:focus-visible {
   display: block;
 }
 
-.post-body .keyword,
-.post-body .keyword-function,
-.post-body .keyword-return,
-.post-body .keyword-type,
-.post-body .keyword-import,
-.post-body .keyword-directive {
+.post-body :is(.keyword, .l-keyword),
+.post-body :is(.keyword-function, .l-keyword-function),
+.post-body :is(.keyword-return, .l-keyword-return),
+.post-body :is(.keyword-type, .l-keyword-type),
+.post-body :is(.keyword-import, .l-keyword-import),
+.post-body :is(.keyword-directive, .l-keyword-directive) {
   color: var(--syntax-keyword);
   font-weight: 600;
 }
 
-.post-body .string,
-.post-body .string-special-symbol {
+.post-body :is(.string, .l-string),
+.post-body :is(.string-special-symbol, .l-string-special-symbol) {
   color: var(--link);
 }
 
-.post-body .number,
-.post-body .boolean,
-.post-body .constant,
-.post-body .constant-builtin {
+.post-body :is(.number, .l-number),
+.post-body :is(.boolean, .l-boolean),
+.post-body :is(.constant, .l-constant),
+.post-body :is(.constant-builtin, .l-constant-builtin) {
   color: var(--syntax-amber);
 }
 
-.post-body .type,
-.post-body .type-builtin,
-.post-body .function,
-.post-body .function-builtin,
-.post-body .function-call,
-.post-body .function-method-call,
-.post-body .constructor,
-.post-body .module,
-.post-body .variable-member,
-.post-body .property {
+.post-body :is(.type, .l-type),
+.post-body :is(.type-builtin, .l-type-builtin),
+.post-body :is(.function, .l-function),
+.post-body :is(.function-builtin, .l-function-builtin),
+.post-body :is(.function-call, .l-function-call),
+.post-body :is(.function-method-call, .l-function-method-call),
+.post-body :is(.constructor, .l-constructor),
+.post-body :is(.module, .l-module),
+.post-body :is(.variable-member, .l-variable-member),
+.post-body :is(.property, .l-property) {
   color: var(--syntax-rose);
   font-style: italic;
 }
 
-.post-body .comment {
+.post-body :is(.comment, .l-comment) {
   color: var(--text-muted);
   font-style: italic;
 }

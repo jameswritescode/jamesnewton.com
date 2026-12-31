@@ -391,7 +391,6 @@ export function buildScene(canvas, win, { still = false, mode = "flight" } = {})
     const hh = win.innerHeight;
     renderer.setSize(ww, hh, false);
     composer.setSize(ww, hh);
-    bloom.setSize(ww, hh);
     applyCameraFov(camera, ww / hh);
     render(lastRenderT);
   }
@@ -490,6 +489,7 @@ export function buildScene(canvas, win, { still = false, mode = "flight" } = {})
   // onResize repaints synchronously, so the buffer clear never shows.
   function setPixelRatio(r) {
     renderer.setPixelRatio(r);
+    composer.setPixelRatio(r);
     onResize();
   }
 

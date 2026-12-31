@@ -9,11 +9,26 @@ defmodule Newton.MarkdownTest do
     assert html =~ "<td>1</td>"
   end
 
-  test "to_html highlights fenced code with language class output" do
-    md = "```elixir\ndefmodule Foo do\nend\n```"
-    html = Markdown.to_html(md)
-    assert html =~ "<pre"
-    assert html =~ "defmodule"
+  for {language, code} <- [
+        {"bash", "if true; then echo hi; fi"},
+        {"c", "return 0;"},
+        {"css", "a { color: red; }"},
+        {"elixir", "defmodule Foo do\nend"},
+        {"html", "<p class=\"x\">hi</p>"},
+        {"javascript", "const a = 1"},
+        {"json", "{\"a\": 1}"},
+        {"ruby", "def foo; end"},
+        {"typescript", "const a: number = 1"},
+        {"vim", "set number"}
+      ] do
+    test "to_html highlights #{language} syntax" do
+      html = Markdown.to_html("```#{unquote(language)}\n#{unquote(code)}\n```")
+
+      highlighted_tokens =
+        html |> LazyHTML.from_fragment() |> LazyHTML.query("pre code .l-line span[class]")
+
+      refute Enum.empty?(highlighted_tokens)
+    end
   end
 
   test "to_html escapes raw HTML by default (unsafe disabled)" do

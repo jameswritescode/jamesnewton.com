@@ -7,6 +7,7 @@
 //     page's menu via control.menuRects()/menuHighlight()
 //   - onComplete() fires only on BAIL (WebGL too slow, or skip before the
 //     flight began): the scene is disposed and the DOM page takes over
+import { createQualityControl } from "./gibson/quality.js";
 import { buildScene } from "./gibson/scene.js";
 
 window.__gibsonRun = function (canvas, { onComplete, onArrived, mode = "flight" }) {
@@ -145,24 +146,12 @@ window.__gibsonRun = function (canvas, { onComplete, onArrived, mode = "flight" 
   // software-rendered WebGL (a slideshow) bails to the DOM menu rather than
   // torturing the visitor — even from the parked ending. The flight starts
   // at the scene's 1.5 cap; arrival restores full resolution below.
-  let quality = Math.min(window.devicePixelRatio || 1, mode === "flight" ? 1.5 : 2);
-  let stepped = false;
-  let slideshowWindows = 0;
-  function adaptQuality(fps) {
-    if (bailed) return;
-    if (fps < 12) {
-      slideshowWindows++;
-      if (slideshowWindows >= 3) bail();
-      return;
-    }
-    slideshowWindows = 0;
-    // No step-down while parked: the 30fps ambience throttle would read as a
-    // struggling GPU.
-    if (fps < 45 && quality > 1 && !parked) {
-      quality = Math.max(1, quality - 0.5);
-      stepped = true;
-      built.setPixelRatio(quality);
-    }
+  const fullRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const quality = createQualityControl(mode === "flight" ? Math.min(fullRatio, 1.5) : fullRatio);
+  function applyQuality(change) {
+    if (!change || bailed) return;
+    if (change.bail) bail();
+    else built.setPixelRatio(change.ratio);
   }
 
   function frame(now) {
@@ -212,7 +201,7 @@ window.__gibsonRun = function (canvas, { onComplete, onArrived, mode = "flight" 
           worst: Math.round(Math.max(...deltas)),
         };
         deltas.length = 0;
-        adaptQuality(window.__gibsonFps.fps);
+        applyQuality(quality.sample(window.__gibsonFps.fps, { parked }));
       }
     }
     if (t >= 1 && !parked && !paused) {
@@ -220,10 +209,7 @@ window.__gibsonRun = function (canvas, { onComplete, onArrived, mode = "flight" 
       // Static camera + 30fps throttle leave plenty of headroom for full
       // resolution, and the menu text deserves it. A GPU the flight already
       // stepped down keeps its reduced ratio.
-      if (!stepped) {
-        quality = Math.min(window.devicePixelRatio || 1, 2);
-        built.setPixelRatio(quality);
-      }
+      applyQuality(quality.arrive(fullRatio));
       if (onArrived) onArrived();
     }
     // The loop never stops: parked, the city stays alive behind the tower menu

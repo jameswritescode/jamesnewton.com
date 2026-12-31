@@ -67,6 +67,7 @@ forces a replay.
 | `assets/js/gibson/scene.js` | Orchestrator: camera/FOV, tower city + landing tower/menu, flight curve, bloom, render loop |
 | `assets/js/gibson/board.js` | The motherboard: floor plane + live activity (data pulses, breathing pads) |
 | `assets/js/gibson/debug.js` | Dev furniture: pause path-ribbon, ?gibsonView=over rig |
+| `assets/js/gibson/quality.js` | **Pure** adaptive-resolution decisions from fps samples — unit-tested |
 | `assets/js/gibson/path.js` | **Pure** route generator (no three.js) — unit-tested |
 | `assets/js/gibson/textures.js` | Procedural Canvas2D textures: tower faces, roofs, the floor board, the menu access panel |
 | `assets/js/pixel_transition.js` | Mosaic transition; exposes the one-shot gate/hook the intro uses |
@@ -229,7 +230,10 @@ seed-deterministic.
   fight it.
 - **Adaptive quality** (500ms fps windows in the flight loop): below 45fps the
   pixel ratio steps down 2 → 1.5 → 1 (quadratic fill savings — full-screen
-  render + bloom's blur chain dominate GPU cost); ~software-rendered WebGL
+  render + bloom's blur chain dominate GPU cost). Parked is throttled to
+  ~30fps, so it steps down only after 3 windows below 24fps — repeat visitors
+  start parked at full resolution with no flight to test their GPU first.
+  The decisions live in `quality.js`. ~Software-rendered WebGL
   (<12fps for 3 windows) skips straight to the menu. Measured baselines:
   572KB minified / 146KB gzip bundle, 143ms scene build (hidden behind the
   mosaic), 120fps @ dpr 2 on Apple Silicon, ~118fps under 6× CPU throttle
